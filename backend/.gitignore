@@ -1,0 +1,5 @@
+.env
+chunks.json
+faiss_index.bin
+venv/
+__pycache__/

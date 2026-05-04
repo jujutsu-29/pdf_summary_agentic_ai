@@ -8,8 +8,12 @@ from pydantic import BaseModel
 from pypdf import PdfReader
 from sentence_transformers import SentenceTransformer
 import uvicorn
+import traceback
+from dotenv import load_dotenv
 
 from llm_provider import get_llm_provider
+
+load_dotenv() # Load environment variables from .env file
 
 app = FastAPI(title="PDF Chat API")
 
@@ -111,7 +115,7 @@ async def ask_question(request: AskRequest):
     context = "\n\n---\n\n".join(relevant_chunks)
 
     # Prepare prompt for LLM
-    system_prompt = "You are a helpful assistant. Use the provided context to answer the user's question. If the answer is not in the context, say so."
+    system_prompt = "You are a concise assistant. Use ONLY the provided context to answer the user's question directly and concisely. If the answer is not in the context, state 'I cannot answer this question based on the provided context.' Do NOT include any preambles, apologies, or conversational filler. Do NOT explain your reasoning or thought process."
     prompt = f"Context:\n{context}\n\nQuestion: {request.question}"
 
     # Get LLM Provider and generate answer
@@ -119,7 +123,8 @@ async def ask_question(request: AskRequest):
         provider = get_llm_provider()
         answer = provider.generate_answer(prompt, system_prompt)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"LLM Error: {str(e)}")
+        traceback.print_exc() # Print full traceback to console
+        raise HTTPException(status_code=500, detail=f"LLM Error: {type(e).__name__}: {e.args}")
 
     return {
         "answer": answer,
